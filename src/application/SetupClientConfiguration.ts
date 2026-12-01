@@ -266,7 +266,12 @@ const configureClientDocument = async (
   const original = snapshot?.text;
   const document = parseClientConfiguration(
     original ??
-      (format === "toml" || format === "grok" || format === "dsh" ? "" : "{}"),
+      (format === "toml" ||
+      format === "grok" ||
+      format === "vibe" ||
+      format === "dsh"
+        ? ""
+        : "{}"),
     format,
   );
   if (!document.ok) return { status: "failed", reason: "readback" };
@@ -1323,6 +1328,13 @@ const registrationOwnershipBlocker = (
     !Object.hasOwn(fragment, "command");
   if (Object.hasOwn(parsed.servers, name) && !inheritsLauncher)
     entries.push({ value: parsed.servers[name], paths: [client.configPath] });
+  if (parsed.dialect === "vibe")
+    entries.push(
+      ...shadowedClientServers(original, parsed, name).servers.map((value) => ({
+        value,
+        paths: [client.configPath],
+      })),
+    );
   if (legacyClientServerPath(parsed, name) !== undefined) {
     entries.push({
       value: parsed.legacyServers[name],
@@ -1493,6 +1505,9 @@ const registrationCurrent = (
 ): boolean =>
   parsed.requiresRewrite !== true &&
   (parsed.dialect !== "dsh" || dshDocument(parsed.document).ready) &&
+  (parsed.dialect !== "vibe" ||
+    (parsed.duplicateServers?.[PRODUCT_IDENTITY.mcpServerKey]?.length ?? 0) ===
+      0) &&
   clientConfigurationValuesEqual(
     parsed.servers[PRODUCT_IDENTITY.mcpServerKey],
     desired,
